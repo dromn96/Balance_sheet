@@ -1,15 +1,35 @@
     {% extends 'base.html' %}
     {% load static %}
+    {% block content_container_class %}container-fluid py-4{% endblock %}
     {% block content %}
 <link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'css/expenses.css' %}">
 <div id="token">{% csrf_token %}</div>
-<h1>Категории расходов</h1>
-<button class="btn btn-primary"><a href="/expenses/category/add" class="nav-link px-2">Добавить категорию расхода</a></button>
-<!--<button><a href="/expenses/category/delete" class="nav-link px-2">Удалить категорию расходов</a></button>-->
-{% for category in expenses_category_list %}
-    <ul class="nav col-12 col-md-auto mt-2 justify-content-left mb-md-0">
-<li><a href="/expenses?category={{category.category_place_on_the_list}}">{{ category.category_name }}</a></li>
-    </ul>
-{% endfor %}
+<h1 class="mb-2">Категории расходов</h1>
+<button class="btn btn-primary mb-2"><a href="/expenses/category/add" class="nav-link px-2">Добавить категорию расхода</a></button>
 
+<table class="table table-borderless table-sm align-middle w-auto mt-2">
+    <tbody>
+    {% for category in expenses_category_list %}
+    <tr class="table-row" data-id="{{ category.id }}">
+        <td style="position: relative; width: 56px;">
+            <div class="icons">
+                <a href="{% url 'edit_expenses_category' category.id %}" title="Редактировать">
+                    <img src="{% static 'icons/edit-pencil.png' %}" alt="Редактировать" class="icon-button">
+                </a>
+                <form method="post" action="{% url 'delete_expenses_category' category.id %}" class="d-inline" onsubmit="return confirm('Удалить категорию?')">
+                    {% csrf_token %}
+                    <button type="submit" class="p-0 border-0 bg-transparent" title="Удалить">
+                        <img src="{% static 'icons/delete-trash.png' %}" alt="Удалить" class="icon-button">
+                    </button>
+                </form>
+            </div>
+        </td>
+        <td><a href="/expenses?category={{ category.category_place_on_the_list }}">{{ category.category_name }}</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="2">Категорий пока нет.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
     {% endblock %}

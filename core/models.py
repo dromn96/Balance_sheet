@@ -129,6 +129,27 @@ class HugeExpensesSettings(models.Model):
         return str(self.category)
 
 
+class HugeIncomeSettings(models.Model):
+    category = models.ForeignKey(
+        CategoryIncome,
+        verbose_name='Категория дохода',
+        null=True,
+        on_delete=models.SET_NULL,
+    )
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        verbose_name='Порог суммы для раздела "Крупные доходы"',
+    )
+
+    class Meta:
+        verbose_name = 'Настройка крупного дохода'
+        verbose_name_plural = 'Настройки крупных доходов'
+
+    def __str__(self):
+        return str(self.category)
+
+
 # class User(models.Model):
 #     username = models.TextField(verbose_name='Имя пользователя')
 #     password = models.CharField(max_length=255, verbose_name='Пароль')

@@ -3,7 +3,7 @@ from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from datetime import datetime
 from pprint import pprint
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.contrib.auth import login as login_func, logout as logout_func, get_user_model, authenticate
 from collections import OrderedDict
 from django.contrib import messages
@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils.crypto import constant_time_compare
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.views.decorators.http import require_POST
 import json
 from .models import *
 from . forms import *
@@ -290,34 +291,58 @@ def import_transactions(request):
 
 
 def incomes(request):
-    year_list = Expenses.objects.values_list(
-        'date_created__year', flat=True).distinct()
     profile = request.user.profile
+    current_year = datetime.now().year
+    year_list = list(
+        Income.objects.filter(profile=profile, date_created__isnull=False)
+        .values_list('date_created__year', flat=True)
+        .distinct()
+    )
+    if current_year not in year_list:
+        year_list.append(current_year)
+    year_list.sort(reverse=True)
+
     income_list = Income.objects.all().filter(profile=profile)
     category_list = CategoryIncome.objects.all()
     month_list = Months.objects.all()
 
-    year = request.GET.get('year', datetime.now().year)
-    category_id = request.GET.get('category')
-    month_id = request.GET.get('month')
+    year_param = request.GET.get('year')
+    if year_param is None:
+        selected_year = current_year
+    elif year_param:
+        selected_year = int(year_param)
+    else:
+        selected_year = None
 
-    if category_id:
+    category_param = request.GET.get('category')
+    selected_category_place = int(category_param) if category_param else None
+    if selected_category_place is not None:
         income_list = income_list.filter(
-            category_name__category_place_on_the_list=category_id).filter(profile=profile)
-        category_id = int(category_id)
+            category_name__category_place_on_the_list=selected_category_place)
 
-    if month_id:
+    month_param = request.GET.get('month')
+    selected_month_number = int(month_param) if month_param else None
+    if selected_month_number is not None:
         income_list = income_list.filter(
-            month_name__month_number=month_id, profile=profile)
-        month_id = int(month_id)
+            month_name__month_number=selected_month_number)
 
-    if year:
+    if selected_year is None:
+        income_list = income_list.none()
+    else:
         income_list = income_list.filter(
-            date_created__year=year, profile=profile)
-        year = int(year)
+            date_created__year=selected_year)
 
-    context = {'year_list': year_list, 'income_list': income_list, 'category_list': category_list,
-               'month_list': month_list, 'category_id': category_id}
+    context = {
+        'year_list': year_list,
+        'income_list': income_list,
+        'category_list': category_list,
+        'month_list': month_list,
+        'selected_category_place': selected_category_place,
+        'has_category_filter': selected_category_place is not None,
+        'selected_month_number': selected_month_number,
+        'has_month_filter': selected_month_number is not None,
+        'selected_year': selected_year,
+    }
     return render(request, 'incomes.html', context)
 
 
@@ -336,7 +361,9 @@ def add_incomes(request):
 
 
 def incomes_category(request):
-    income_category_list = CategoryIncome.objects.all()
+    income_category_list = CategoryIncome.objects.order_by(
+        'category_place_on_the_list'
+    )
     context = {'income_category_list': income_category_list}
     return render(request, 'incomes_category.html', context)
 
@@ -353,16 +380,25 @@ def add_income_category(request):
     return render(request, 'add_income_category.html', context)
 
 
-# @csrf_exempt
-# def delete_income_category(request, income_id):
-#     if request.method == 'POST':
-#         expense = get_object_or_404(CategoryExpenses, pk=income_id)
-#         expense.delete()
-#         return JsonResponse({'status': 'success'})
-#     else:
-#         return JsonResponse({'status': 'fail'}, status=400)
-#
-#     return redirect('/incomes')
+def edit_income_category(request, category_id):
+    category = get_object_or_404(CategoryIncome, pk=category_id)
+    if request.method == 'POST':
+        form = IncomesCategoryForm(request.POST, instance=category)
+        if form.is_valid():
+            form.save()
+            return redirect('/incomes/category')
+    else:
+        form = IncomesCategoryForm(instance=category)
+
+    context = {'form': form}
+    return render(request, 'edit_income_category.html', context)
+
+
+@require_POST
+def delete_income_category(request, category_id):
+    category = get_object_or_404(CategoryIncome, pk=category_id)
+    category.delete()
+    return redirect('/incomes/category')
 
 
 def edit_income(request, income_id):
@@ -401,34 +437,58 @@ def export_incomes_to_excel(request):
 
 
 def expenses(request):
-    year_list = Expenses.objects.values_list(
-        'date_created__year', flat=True).distinct()
     profile = request.user.profile
+    current_year = datetime.now().year
+    year_list = list(
+        Expenses.objects.filter(profile=profile, date_created__isnull=False)
+        .values_list('date_created__year', flat=True)
+        .distinct()
+    )
+    if current_year not in year_list:
+        year_list.append(current_year)
+    year_list.sort(reverse=True)
+
     expenses_list = Expenses.objects.all().filter(profile=profile)
     category_list = CategoryExpenses.objects.all()
     month_list = Months.objects.all()
 
-    year = request.GET.get('year', datetime.now().year)
-    category_id = request.GET.get('category')
-    month_id = request.GET.get('month')
+    year_param = request.GET.get('year')
+    if year_param is None:
+        selected_year = current_year
+    elif year_param:
+        selected_year = int(year_param)
+    else:
+        selected_year = None
 
-    if category_id:
+    category_param = request.GET.get('category')
+    selected_category_place = int(category_param) if category_param else None
+    if selected_category_place is not None:
         expenses_list = expenses_list.filter(
-            category_name__category_place_on_the_list=category_id, profile=profile)
-        category_id = int(category_id)
+            category_name__category_place_on_the_list=selected_category_place)
 
-    if month_id:
+    month_param = request.GET.get('month')
+    selected_month_number = int(month_param) if month_param else None
+    if selected_month_number is not None:
         expenses_list = expenses_list.filter(
-            month_name__month_number=month_id, profile=profile)
-        month_id = int(month_id)
+            month_name__month_number=selected_month_number)
 
-    if year:
+    if selected_year is None:
+        expenses_list = expenses_list.none()
+    else:
         expenses_list = expenses_list.filter(
-            date_created__year=year, profile=profile)
-        year = int(year)
+            date_created__year=selected_year)
 
-    context = {'year_list': year_list, 'expenses_list': expenses_list, 'category_list': category_list,
-               'month_list': month_list, 'category_id': category_id}
+    context = {
+        'year_list': year_list,
+        'expenses_list': expenses_list,
+        'category_list': category_list,
+        'month_list': month_list,
+        'selected_category_place': selected_category_place,
+        'has_category_filter': selected_category_place is not None,
+        'selected_month_number': selected_month_number,
+        'has_month_filter': selected_month_number is not None,
+        'selected_year': selected_year,
+    }
     return render(request, 'expenses.html', context)
 
 
@@ -448,7 +508,9 @@ def add_expenses(request):
 
 
 def expenses_category(request):
-    expenses_category_list = CategoryExpenses.objects.all()
+    expenses_category_list = CategoryExpenses.objects.order_by(
+        'category_place_on_the_list'
+    )
 
     context = {'expenses_category_list': expenses_category_list}
     return render(request, 'expenses_category.html', context)
@@ -463,6 +525,27 @@ def add_expenses_category(request):
             return redirect('/expenses/category')
     context = {'form': form}
     return render(request, 'add_expenses_category.html', context)
+
+
+def edit_expenses_category(request, category_id):
+    category = get_object_or_404(CategoryExpenses, pk=category_id)
+    if request.method == 'POST':
+        form = ExpensesCategoryForm(request.POST, instance=category)
+        if form.is_valid():
+            form.save()
+            return redirect('/expenses/category')
+    else:
+        form = ExpensesCategoryForm(instance=category)
+
+    context = {'form': form}
+    return render(request, 'edit_expenses_category.html', context)
+
+
+@require_POST
+def delete_expenses_category(request, category_id):
+    category = get_object_or_404(CategoryExpenses, pk=category_id)
+    category.delete()
+    return redirect('/expenses/category')
 
 
 def edit_expense(request, expense_id):
@@ -504,7 +587,6 @@ def huge_expenses(request):
     year_list = Expenses.objects.values_list(
         'date_created__year', flat=True).distinct()
     profile = request.user.profile
-    huge_expenses_list = Expenses.objects.none()
     category_list = CategoryExpenses.objects.all()
     month_list = Months.objects.all()
 
@@ -512,15 +594,26 @@ def huge_expenses(request):
     category_id = request.GET.get('category')
     month_id = request.GET.get('month')
 
-
+    threshold_filters = Q()
+    has_threshold = False
 
     for category in category_list:
-        if HugeExpensesSettings.objects.filter(category=category).exists():
-            amount_filter = HugeExpensesSettings.objects.get(
-                category=category).amount
-            data = Expenses.objects.filter(
-                cash_expenses__gte=amount_filter, category_name=category, profile=profile)
-            huge_expenses_list = huge_expenses_list.union(data)
+        amount_filter = HugeExpensesSettings.objects.filter(
+            category=category
+        ).order_by('pk').values_list('amount', flat=True).first()
+        if amount_filter is not None:
+            threshold_filters |= Q(
+                cash_expenses__gte=amount_filter,
+                category_name=category,
+            )
+            has_threshold = True
+
+    if has_threshold:
+        huge_expenses_list = Expenses.objects.filter(
+            profile=profile
+        ).filter(threshold_filters)
+    else:
+        huge_expenses_list = Expenses.objects.none()
 
     if category_id:
         huge_expenses_list = huge_expenses_list.filter(
@@ -543,3 +636,215 @@ def huge_expenses(request):
                'month_list': month_list,
                }
     return render(request, 'huge_expenses.html', context)
+
+
+def huge_expenses_settings(request):
+    settings_list = HugeExpensesSettings.objects.select_related('category').order_by(
+        'category__category_place_on_the_list',
+        'pk',
+    )
+    return render(
+        request,
+        'huge_expenses_settings.html',
+        {'settings_list': settings_list},
+    )
+
+
+def add_huge_expenses_setting(request):
+    settings_form = HugeExpensesSettingsForm(
+        request.POST if request.method == 'POST' else None
+    )
+    if request.method == 'POST' and settings_form.is_valid():
+        category = settings_form.cleaned_data['category']
+        amount = settings_form.cleaned_data['amount']
+        updated_count = HugeExpensesSettings.objects.filter(
+            category=category
+        ).update(amount=amount)
+        if not updated_count:
+            HugeExpensesSettings.objects.create(category=category, amount=amount)
+        return redirect('huge_expenses_settings')
+
+    return render(
+        request,
+        'add_huge_expenses_setting.html',
+        {
+            'settings_form': settings_form,
+            'settings_list_url': 'huge_expenses_settings',
+        },
+    )
+
+
+def edit_huge_expenses_setting(request, setting_id):
+    setting = get_object_or_404(HugeExpensesSettings, pk=setting_id)
+    if request.method == 'POST':
+        settings_form = HugeExpensesSettingsForm(
+            request.POST,
+            instance=setting,
+        )
+        if settings_form.is_valid():
+            settings_form.save()
+            return redirect('huge_expenses_settings')
+    else:
+        settings_form = HugeExpensesSettingsForm(instance=setting)
+
+    return render(
+        request,
+        'add_huge_expenses_setting.html',
+        {
+            'settings_form': settings_form,
+            'setting': setting,
+            'settings_list_url': 'huge_expenses_settings',
+        },
+    )
+
+
+@require_POST
+def delete_huge_expenses_setting(request, setting_id):
+    setting = get_object_or_404(HugeExpensesSettings, pk=setting_id)
+    setting.delete()
+    return redirect('huge_expenses_settings')
+
+
+def huge_incomes(request):
+    profile = request.user.profile
+    current_year = datetime.now().year
+    year_list = list(
+        Income.objects.filter(profile=profile, date_created__isnull=False)
+        .values_list('date_created__year', flat=True)
+        .distinct()
+    )
+    if current_year not in year_list:
+        year_list.append(current_year)
+    year_list.sort(reverse=True)
+
+    category_list = CategoryIncome.objects.order_by('category_place_on_the_list')
+    month_list = Months.objects.all()
+    incomes_list = Income.objects.filter(profile=profile)
+
+    threshold_by_category = {}
+    for setting in HugeIncomeSettings.objects.filter(
+        category__isnull=False
+    ).order_by('pk'):
+        threshold_by_category.setdefault(setting.category_id, setting.amount)
+
+    threshold_filters = Q()
+    has_threshold = False
+    for category in category_list:
+        amount_filter = threshold_by_category.get(category.pk)
+        if amount_filter is not None:
+            threshold_filters |= Q(category_name=category, amount__gte=amount_filter)
+            has_threshold = True
+
+    if has_threshold:
+        huge_incomes_list = incomes_list.filter(threshold_filters)
+    else:
+        huge_incomes_list = incomes_list.none()
+
+    year_param = request.GET.get('year')
+    if year_param is None:
+        selected_year = current_year
+    elif year_param:
+        selected_year = int(year_param)
+    else:
+        selected_year = None
+
+    category_param = request.GET.get('category')
+    selected_category_place = int(category_param) if category_param else None
+    if selected_category_place is not None:
+        huge_incomes_list = huge_incomes_list.filter(
+            category_name__category_place_on_the_list=selected_category_place
+        )
+
+    month_param = request.GET.get('month')
+    selected_month_number = int(month_param) if month_param else None
+    if selected_month_number is not None:
+        huge_incomes_list = huge_incomes_list.filter(
+            month_name__month_number=selected_month_number
+        )
+
+    if selected_year is None:
+        huge_incomes_list = huge_incomes_list.none()
+    else:
+        huge_incomes_list = huge_incomes_list.filter(
+            date_created__year=selected_year
+        )
+
+    context = {
+        'year_list': year_list,
+        'huge_incomes_list': huge_incomes_list,
+        'category_list': category_list,
+        'month_list': month_list,
+        'selected_category_place': selected_category_place,
+        'has_category_filter': selected_category_place is not None,
+        'selected_month_number': selected_month_number,
+        'has_month_filter': selected_month_number is not None,
+        'selected_year': selected_year,
+    }
+    return render(request, 'huge_incomes.html', context)
+
+
+def huge_income_settings(request):
+    settings_list = HugeIncomeSettings.objects.select_related('category').order_by(
+        'category__category_place_on_the_list',
+        'pk',
+    )
+    return render(
+        request,
+        'huge_income_settings.html',
+        {'settings_list': settings_list},
+    )
+
+
+def add_huge_income_setting(request):
+    settings_form = HugeIncomeSettingsForm(
+        request.POST if request.method == 'POST' else None
+    )
+    if request.method == 'POST' and settings_form.is_valid():
+        category = settings_form.cleaned_data['category']
+        amount = settings_form.cleaned_data['amount']
+        updated_count = HugeIncomeSettings.objects.filter(
+            category=category
+        ).update(amount=amount)
+        if not updated_count:
+            HugeIncomeSettings.objects.create(category=category, amount=amount)
+        return redirect('huge_income_settings')
+
+    return render(
+        request,
+        'add_huge_income_setting.html',
+        {
+            'settings_form': settings_form,
+            'settings_list_url': 'huge_income_settings',
+        },
+    )
+
+
+def edit_huge_income_setting(request, setting_id):
+    setting = get_object_or_404(HugeIncomeSettings, pk=setting_id)
+    if request.method == 'POST':
+        settings_form = HugeIncomeSettingsForm(
+            request.POST,
+            instance=setting,
+        )
+        if settings_form.is_valid():
+            settings_form.save()
+            return redirect('huge_income_settings')
+    else:
+        settings_form = HugeIncomeSettingsForm(instance=setting)
+
+    return render(
+        request,
+        'add_huge_income_setting.html',
+        {
+            'settings_form': settings_form,
+            'setting': setting,
+            'settings_list_url': 'huge_income_settings',
+        },
+    )
+
+
+@require_POST
+def delete_huge_income_setting(request, setting_id):
+    setting = get_object_or_404(HugeIncomeSettings, pk=setting_id)
+    setting.delete()
+    return redirect('huge_income_settings')

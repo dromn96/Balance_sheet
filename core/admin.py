@@ -11,6 +11,7 @@ admin.site.register(Expenses)
 admin.site.register(HugeExpenses)
 admin.site.register(Profile)
 admin.site.register(HugeExpensesSettings)
+admin.site.register(HugeIncomeSettings)
 
 # class ExpensesEdit(resources.ModelResource):
 #     class Meta:

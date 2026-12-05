@@ -11,23 +11,23 @@
     <label>Фильтр</label>
         <form>
         <select name="category">
-            <option value=""  {% if not selected_category_id %} selected {% endif %}>Все категории</option>
+            <option value="" {% if not has_category_filter %}selected{% endif %}>Все категории</option>
             <!--                выводим категории из базы-->
             {% for category in category_list %}
-            <option {% if category.id == category_id %} selected {% endif %} value="{{ category.category_place_on_the_list }}">{{ category.category_name }}</option>
+            <option value="{{ category.category_place_on_the_list }}" {% if category.category_place_on_the_list == selected_category_place %}selected{% endif %}>{{ category.category_name }}</option>
             {% endfor %}
         </select>
         <select name="month">
-            <option value=""  {% if not selected_month %} selected {% endif %}>Все месяцы</option>
+            <option value="" {% if not has_month_filter %}selected{% endif %}>Все месяцы</option>
             <!--                выводим категории из базы-->
             {% for month in month_list %}
-            <option {% if month.id == month_id %} selected {% endif %} value="{{ month.month_number }}">{{ month.month_name }}</option>
+            <option value="{{ month.month_number }}" {% if month.month_number == selected_month_number %}selected{% endif %}>{{ month.month_name }}</option>
             {% endfor %}
         </select>
         <select name="year">
-            <option value=""  {% if not selected_year %} selected {% endif %}>Выберите год</option>
+            <option value="" {% if not selected_year %}selected{% endif %}>Выберите год</option>
             {% for year in year_list %}
-            <option {% if year == selected_year %} selected {% endif %} value="{{ year }}">{{ year }}</option>
+            <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
             {% endfor %}
         </select>
         <button class="btn btn-primary">Применить</button>
@@ -42,6 +42,7 @@
   <thead>
     <tr>
       <th scope="col">Действие</th>
+      <th scope="col">Источник дохода</th>
       <th scope="col">Описание дохода</th>
       <th scope="col">Категория</th>
       <th scope="col">Сумма дохода</th>
@@ -59,6 +60,7 @@
           <img src="{% static 'icons/delete-trash.png' %}" alt="Удалить" class="icon-button delete-icon" title="Удалить">
         </div>
       </td>
+      <th scope="row">{{ income.payee }}</th>
       <th scope="row">{{ income.income_name }}</th>
       <td><a href="/incomes/{{ income.id }}/edit">{{ income.category_name }}</a></td>
       <td data-order="{{ income.amount }}">{{ income.amount }} ₽</td>

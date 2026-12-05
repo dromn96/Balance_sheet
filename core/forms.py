@@ -23,6 +23,38 @@ class HugeExpensesForm(forms.ModelForm):
         self.fields['category_name'].empty_label = 'Без категории'
         self.fields['text'].required = False
 
+class HugeExpensesSettingsForm(forms.ModelForm):
+    class Meta:
+        model = HugeExpensesSettings
+        fields = ('category', 'amount')
+        labels = {
+            'category': 'Категория расходов',
+            'amount': 'Порог суммы',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].empty_label = 'Все категории'
+        self.fields['category'].queryset = CategoryExpenses.objects.order_by(
+            'category_place_on_the_list'
+        )
+
+class HugeIncomeSettingsForm(forms.ModelForm):
+    class Meta:
+        model = HugeIncomeSettings
+        fields = ('category', 'amount')
+        labels = {
+            'category': 'Категория дохода',
+            'amount': 'Порог суммы',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].empty_label = 'Все категории'
+        self.fields['category'].queryset = CategoryIncome.objects.order_by(
+            'category_place_on_the_list'
+        )
+
 class IncomesForm(forms.ModelForm):
     date_created = forms.DateField(
         widget=forms.DateInput( attrs={'type': 'date'}),label='Дата дохода')

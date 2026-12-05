@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content_container_class %}container-fluid py-4{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'css/expenses.css' %}">
+<h1 class="mb-2">Пороги крупных расходов</h1>
+<a href="{% url 'add_huge_expenses_setting' %}" class="btn btn-primary mb-2">Добавить сумму порога для расхода</a>
+
+<table class="table table-borderless table-sm align-middle w-auto mt-2">
+    <tbody>
+    {% for setting in settings_list %}
+    <tr class="table-row">
+        <td style="position: relative; width: 56px;">
+            <div class="icons">
+                <a href="{% url 'edit_huge_expenses_setting' setting.id %}" title="Редактировать">
+                    <img src="{% static 'icons/edit-pencil.png' %}" alt="Редактировать" class="icon-button">
+                </a>
+                <form method="post" action="{% url 'delete_huge_expenses_setting' setting.id %}" class="d-inline" onsubmit="return confirm('Удалить порог?')">
+                    {% csrf_token %}
+                    <button type="submit" class="p-0 border-0 bg-transparent" title="Удалить">
+                        <img src="{% static 'icons/delete-trash.png' %}" alt="Удалить" class="icon-button">
+                    </button>
+                </form>
+            </div>
+        </td>
+        <td>{{ setting.category.category_name|default:"Без категории" }}</td>
+        <td>{{ setting.amount }} ₽</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">Настроек порогов пока нет.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+<a href="/huge_expenses" class="btn btn-secondary">Назад к крупным расходам</a>
+{% endblock %}

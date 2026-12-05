@@ -4,9 +4,9 @@
     {% block content %}
     <link rel="stylesheet" href="{% static 'css/filter-form.css' %}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
-<h1>Крупные траты за год</h1>
+<h1>Крупные траты</h1>
 <div class="filter">
-    <button class="btn btn-primary"><a href="/expenses/add" class="nav-link px-2">Добавить расход</a></button>
+        <a href="{% url 'huge_expenses_settings' %}" class="btn btn-primary">Настройки крупных расходов</a>
     <label>Фильтр</label>
         <form>
         <select name="category">
@@ -33,12 +33,13 @@
         </form>
 </div>
 
-<table id='expensesTable' class="table table-bordered">
+<table id="expensesTable" class="table table-bordered">
   <thead>
     <tr>
       <th scope="col">Описание траты</th>
       <th scope="col">Категория</th>
-      <th scope="col">Стоимость</th>
+      <th scope="col">Сумма расхода</th>
+      <th scope="col">Валюта расхода</th>
       <th scope="col">Месяц</th>
       <th scope="col">Год</th>
     </tr>
@@ -49,6 +50,7 @@
       <th scope="row">{{ expense.waste_name }}</th>
       <td>{{ expense.category_name }}</td>
       <td data-order="{{ expense.cash_expenses }}">{{ expense.cash_expenses }} ₽</td>
+      <td>{{ expense.outcome_currency_short_title }}</td>
       <td>{{ expense.month_name }}</td>
       <td>{{ expense.date_created|date:"Y" }}</td>
     </tr>

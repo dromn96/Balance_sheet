@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content_container_class %}container-fluid py-4{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/filter-form.css' %}">
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<h1>Крупные доходы</h1>
+<div class="filter">
+    <a href="{% url 'huge_income_settings' %}" class="btn btn-primary">Настройки крупных доходов</a>
+    <label>Фильтр</label>
+    <form>
+        <select name="category">
+            <option value="" {% if not has_category_filter %}selected{% endif %}>Все категории</option>
+            {% for category in category_list %}
+            <option value="{{ category.category_place_on_the_list }}" {% if category.category_place_on_the_list == selected_category_place %}selected{% endif %}>{{ category.category_name }}</option>
+            {% endfor %}
+        </select>
+        <select name="month">
+            <option value="" {% if not has_month_filter %}selected{% endif %}>Все месяцы</option>
+            {% for month in month_list %}
+            <option value="{{ month.month_number }}" {% if month.month_number == selected_month_number %}selected{% endif %}>{{ month.month_name }}</option>
+            {% endfor %}
+        </select>
+        <select name="year">
+            <option value="" {% if not selected_year %}selected{% endif %}>Выберите год</option>
+            {% for year in year_list %}
+            <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary">Применить</button>
+    </form>
+</div>
+
+<table id="expensesTable" class="table table-bordered">
+    <thead>
+    <tr>
+        <th scope="col">Описание дохода</th>
+        <th scope="col">Категория</th>
+        <th scope="col">Сумма дохода</th>
+        <th scope="col">Валюта дохода</th>
+        <th scope="col">Месяц</th>
+        <th scope="col">Год</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for income in huge_incomes_list %}
+    <tr>
+        <th scope="row">{{ income.income_name }}</th>
+        <td>{{ income.category_name }}</td>
+        <td data-order="{{ income.amount }}">{{ income.amount }} ₽</td>
+        <td>{{ income.income_currency_short_title }}</td>
+        <td>{{ income.month_name }}</td>
+        <td>{{ income.date_created|date:"Y" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

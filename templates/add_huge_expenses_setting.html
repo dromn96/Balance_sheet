@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% block content_container_class %}container-fluid py-4{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+
+<h1>{% if setting %}Редактирование{% else %}Добавление{% endif %} порога крупного расхода</h1>
+
+<form method="post">
+    {% csrf_token %}
+    {{ settings_form|crispy }}
+    <button type="submit" class="btn btn-primary">Сохранить настройку</button>
+    <a href="{% url settings_list_url %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}
